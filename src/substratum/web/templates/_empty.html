@@ -1,0 +1,11 @@
+<div class="empty">
+  <h2>Nothing scheduled</h2>
+  {% if not account.connected_at %}
+    <p class="muted">Connect Gmail and new mail will start appearing here.</p>
+  {% else %}
+    <p class="muted">
+      New mail is classified as it arrives. To pull in older messages, use
+      <strong>Ingest older mail</strong>.
+    </p>
+  {% endif %}
+</div>

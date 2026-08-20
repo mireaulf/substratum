@@ -194,7 +194,12 @@ class ActionItem(Base):
 
     message: Mapped[Message] = relationship(back_populates="action_item")
     topics: Mapped[list[ActionItemTopic]] = relationship(
-        back_populates="action_item", cascade="all, delete-orphan", lazy="selectin"
+        back_populates="action_item",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+        # Insertion order is the classifier's own ordering, and the board treats
+        # the first topic as primary -- so it must not vary between loads.
+        order_by="ActionItemTopic.id",
     )
 
     @property

@@ -71,7 +71,7 @@ class Settings(BaseSettings):
 
     # --- limits ---------------------------------------------------------
     backfill_max_messages: int = Field(default=500, ge=1)
-    board_horizon_days: int = Field(default=7, ge=1, le=30)
+    board_horizon_days: int = Field(default=5, ge=1, le=30)
 
     @property
     def bootstrap_admin_list(self) -> list[str]:

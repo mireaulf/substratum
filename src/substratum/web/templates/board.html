@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="topbar">
+  <div class="brand">
+    <strong>Substratum</strong>
+    <span class="muted">{{ open_count }} open</span>
+  </div>
+
+  <nav class="views">
+    <a class="tab {{ 'active' if view == 'day' }}"
+       href="/?view=day{% if selected_topics %}&topics={{ selected_topics|join(',') }}{% endif %}">Day</a>
+    <a class="tab {{ 'active' if view == 'matrix' }}"
+       href="/?view=matrix{% if selected_topics %}&topics={{ selected_topics|join(',') }}{% endif %}">Topic × Day</a>
+  </nav>
+
+  <div class="topbar-right">
+    <button class="button ghost" onclick="document.getElementById('backfill').showModal()">
+      Ingest older mail
+    </button>
+    <form method="post" action="/logout"><button class="button ghost">Sign out</button></form>
+  </div>
+</header>
+
+{% if account.needs_reauth %}
+<div class="banner warning">
+  <span>Gmail access has lapsed, so no new mail is being classified.</span>
+  <a class="button primary small" href="/connect">Reconnect Gmail</a>
+</div>
+{% elif not account.connected_at %}
+<div class="banner">
+  <span>Connect your mailbox to start classifying incoming email.</span>
+  <a class="button primary small" href="/connect">Connect Gmail</a>
+</div>
+{% endif %}
+
+<div class="filters">
+  <a class="chip {{ 'active' if not selected_topics }}" href="/?view={{ view }}">All</a>
+  {% for topic in vocab.topics %}
+    {% set on = topic.key in selected_topics %}
+    <a class="chip {{ 'active' if on }}"
+       style="--chip: {{ topic.color }}"
+       href="/?view={{ view }}&topics={{ (selected_topics | reject('eq', topic.key) | list) if on else (selected_topics + [topic.key]) | join(',') }}">
+      {{ topic.label }}
+    </a>
+  {% endfor %}
+</div>
+
+<!-- Polled rather than pushed: with more than one Cloud Run instance, the one
+     that classified a message is not the one holding a client's stream. -->
+<div id="board-region"
+     hx-get="/board?view={{ view }}{% if selected_topics %}&topics={{ selected_topics|join(',') }}{% endif %}"
+     hx-trigger="every 15s"
+     hx-swap="innerHTML">
+  {% include "_board.html" %}
+</div>
+
+<dialog id="backfill">
+  <form method="dialog"><button class="close">×</button></form>
+  <h3>Ingest older mail</h3>
+  <p class="muted">
+    Live ingestion only sees mail that arrives from now on. Use a Gmail search
+    query to pull in older messages — dedupe means re-running a wider window is safe.
+  </p>
+  <label>Query <input id="bf-query" value="in:inbox newer_than:7d"></label>
+  <label>Max messages <input id="bf-max" type="number" value="50" min="1"></label>
+  <div class="row">
+    <button class="button ghost" onclick="backfill(true)">Count first</button>
+    <button class="button primary" onclick="backfill(false)">Ingest</button>
+  </div>
+  <p id="bf-result" class="muted"></p>
+</dialog>
+
+<script>
+async function backfill(dryRun) {
+  const out = document.getElementById('bf-result');
+  out.textContent = dryRun ? 'Counting…' : 'Queueing…';
+  const response = await fetch('/api/ingest/backfill', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      query: document.getElementById('bf-query').value,
+      max_messages: Number(document.getElementById('bf-max').value),
+      dry_run: dryRun,
+    }),
+  });
+  const data = await response.json();
+  if (!response.ok) { out.textContent = data.detail || 'Failed.'; return; }
+  out.textContent = dryRun
+    ? `${data.matched} messages match. Ingesting would classify the ones not already held.`
+    : `Queued ${data.queued}; ${data.already_held} already held.`;
+}
+</script>
+{% endblock %}

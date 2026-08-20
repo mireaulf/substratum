@@ -59,6 +59,9 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.ruff.lint.per-file-ignores]
 # Typer declares options as function-call defaults by design.
 "src/substratum/cli.py" = ["B008"]
+# FastAPI declares dependencies as function-call defaults by design.
+"src/substratum/web/app.py" = ["B008"]
+"src/substratum/worker/app.py" = ["B008"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

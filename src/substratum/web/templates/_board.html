@@ -1,0 +1,87 @@
+{% if view == 'matrix' %}
+  {% if matrix %}
+  <div class="matrix-wrap">
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th class="corner">Topic</th>
+          {% for column in columns %}
+            <th class="{{ 'today' if column.is_today }}{{ ' overdue' if column.is_overdue }}">
+              {{ column.title }}<br><span class="muted small">{{ column.subtitle }}</span>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in matrix %}
+        <tr>
+          <th class="topic-cell"><span class="dot" style="background: {{ row.color }}"></span>{{ row.label }}</th>
+          {% for cell in row.cells %}
+            <td>{% for item in cell.items %}{% include "_item.html" %}{% endfor %}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    {% include "_empty.html" %}
+  {% endif %}
+{% else %}
+  {% set total = columns | sum(attribute='count') %}
+  {% if total %}
+  <div class="board">
+    {% for column in columns %}
+    <section class="column {{ 'today' if column.is_today }}{{ ' overdue' if column.is_overdue }}">
+      <header>
+        <h2>{{ column.title }}</h2>
+        <span class="muted small">{{ column.subtitle }}{% if column.count %} · {{ column.count }}{% endif %}</span>
+      </header>
+      {% for group in column.groups %}
+        <div class="topic-group">
+          <h3><span class="dot" style="background: {{ group.color }}"></span>{{ group.label }}</h3>
+          {% for item in group.items %}{% include "_item.html" %}{% endfor %}
+        </div>
+      {% else %}
+        <p class="empty-column">—</p>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+    {% include "_empty.html" %}
+  {% endif %}
+{% endif %}
+
+<div class="trays">
+  {% if unscheduled.count %}
+  <section class="tray">
+    <h2>No date · {{ unscheduled.count }}</h2>
+    <p class="muted small">Actionable, but nothing said when.</p>
+    {% for group in unscheduled.groups %}
+      <div class="topic-group">
+        <h3><span class="dot" style="background: {{ group.color }}"></span>{{ group.label }}</h3>
+        {% for item in group.items %}{% include "_item.html" %}{% endfor %}
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+{% if newsletters %}
+<details class="newsletters tray">
+  <summary>Newsletters · {{ newsletters | length }} senders</summary>
+  <p class="muted small">
+    One thread per sender. These never get a due date and never reach the board.
+  </p>
+  <ul>
+    {% for thread in newsletters %}
+    <li>
+      <span class="sender">{{ thread.sender_name or thread.sender_key }}</span>
+      <span class="muted">{{ thread.latest_subject or '' }}</span>
+      <span class="count">{{ thread.message_count }}{% if thread.unread_count %} · {{ thread.unread_count }} unread{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+</div>

@@ -1,0 +1,170 @@
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --border: #e2e5ea;
+  --text: #1a1d23;
+  --muted: #6b7280;
+  --accent: #4f46e5;
+  --danger: #dc2626;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a; --surface: #1c1f25; --border: #2c3038;
+    --text: #e8eaed; --muted: #9aa1ab; --accent: #818cf8;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+
+/* ---------- chrome ---------- */
+.topbar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 12px 20px; background: var(--surface);
+  border-bottom: 1px solid var(--border); flex-wrap: wrap;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.topbar-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.topbar-right form { margin: 0; }
+.views { display: flex; gap: 4px; }
+.tab {
+  padding: 6px 12px; border-radius: 999px; text-decoration: none;
+  color: var(--muted); font-size: 14px;
+}
+.tab.active { background: var(--accent); color: #fff; }
+
+.button {
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 14px;
+  text-decoration: none; display: inline-block;
+}
+.button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.button.ghost { background: transparent; }
+.button.small { padding: 4px 10px; font-size: 13px; }
+
+.banner {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 12px 20px; background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.banner.warning { border-left: 4px solid var(--danger); }
+
+/* ---------- filters ---------- */
+.filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 20px 4px; }
+.chip {
+  --chip: var(--muted);
+  padding: 4px 12px; border-radius: 999px; font-size: 13px; text-decoration: none;
+  border: 1px solid var(--border); color: var(--muted); background: var(--surface);
+}
+.chip.active { border-color: var(--chip); color: var(--chip); font-weight: 600; }
+
+/* ---------- day board ---------- */
+.board {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(205px, 1fr);
+  gap: 12px; padding: 16px 20px; overflow-x: auto; align-items: start;
+}
+.column {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px; min-height: 90px;
+}
+.column.today { border-color: var(--accent); }
+.column.overdue { border-color: var(--danger); }
+.column header { margin-bottom: 10px; }
+.column h2 { font-size: 14px; margin: 0; }
+.topic-group { margin-bottom: 14px; }
+.topic-group h3 {
+  font-size: 11px; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--muted); margin: 0 0 6px; display: flex; align-items: center; gap: 6px;
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.empty-column { color: var(--border); text-align: center; margin: 8px 0; }
+
+/* ---------- items ---------- */
+.item {
+  border: 1px solid var(--border); border-left: 3px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; background: var(--bg);
+}
+.item.urgency-high { border-left-color: var(--danger); }
+.item.urgency-normal { border-left-color: var(--accent); }
+.item-title { font-size: 14px; }
+.item-meta { display: flex; gap: 8px; align-items: center; margin-top: 4px; font-size: 12px; }
+.due { color: var(--muted); }
+/* An inferred date is a scheduling guess, not something the email said. */
+.due.inferred { font-style: italic; opacity: .75; }
+.source { color: var(--accent); text-decoration: none; }
+.item-actions { display: flex; gap: 4px; margin-top: 6px; opacity: 0; transition: opacity .12s; }
+.item:hover .item-actions, .item:focus-within .item-actions { opacity: 1; }
+.item-actions button {
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+  border-radius: 6px; font-size: 11px; padding: 2px 7px; cursor: pointer;
+}
+.item-actions button:hover { color: var(--text); }
+@media (hover: none) { .item-actions { opacity: 1; } }
+
+/* ---------- matrix ---------- */
+.matrix-wrap { overflow-x: auto; padding: 16px 20px; }
+.matrix { border-collapse: collapse; width: 100%; background: var(--surface); }
+.matrix th, .matrix td {
+  border: 1px solid var(--border); padding: 8px; vertical-align: top; text-align: left;
+}
+.matrix thead th { font-size: 13px; white-space: nowrap; }
+.matrix th.today { border-bottom: 2px solid var(--accent); }
+.matrix th.overdue { border-bottom: 2px solid var(--danger); }
+.topic-cell { white-space: nowrap; font-size: 13px; }
+.topic-cell .dot { margin-right: 6px; }
+.matrix td { min-width: 170px; }
+
+/* ---------- newsletters ---------- */
+.newsletters {
+  margin: 8px 20px 32px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px;
+}
+.newsletters summary { cursor: pointer; font-size: 14px; }
+.newsletters ul { list-style: none; padding: 0; margin: 10px 0 0; }
+.newsletters li {
+  display: flex; gap: 10px; align-items: baseline;
+  padding: 5px 0; border-top: 1px solid var(--border); font-size: 13px;
+}
+.newsletters .sender { font-weight: 600; min-width: 150px; }
+.newsletters .count { margin-left: auto; color: var(--muted); white-space: nowrap; }
+
+/* ---------- misc ---------- */
+.empty, .centered { text-align: center; padding: 80px 20px; }
+.centered .button { margin-top: 16px; }
+dialog {
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); padding: 22px; max-width: 440px;
+}
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog label { display: block; margin: 12px 0; font-size: 14px; }
+dialog input {
+  width: 100%; padding: 7px; margin-top: 4px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+}
+dialog .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+dialog .close { float: right; border: 0; background: none; font-size: 20px; cursor: pointer; color: var(--muted); }
+
+/* Secondary topics on a card: the day board lists an item once, under its
+   first topic, so the others need to stay visible somewhere. */
+.item-topics { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.mini-chip {
+  --chip: var(--muted);
+  font-size: 10px; padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--chip); color: var(--chip); white-space: nowrap;
+}
+
+/* Undated work and newsletters share a row beneath the timeline. */
+.trays { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 20px 32px; }
+@media (max-width: 860px) { .trays { grid-template-columns: 1fr; } }
+.tray {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 16px;
+}
+.tray > h2 { font-size: 14px; margin: 0 0 4px; }
+.tray .topic-group { margin-top: 10px; }

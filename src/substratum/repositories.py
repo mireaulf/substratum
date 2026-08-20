@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from .models import (
     Account,
@@ -203,6 +204,10 @@ async def list_board_items(
     stmt = (
         select(ActionItem)
         .join(Message, ActionItem.message_id == Message.id)
+        # The board links each item back to its Gmail thread, so the message
+        # must be loaded up front: a lazy load during template rendering
+        # raises MissingGreenlet under async SQLAlchemy.
+        .options(selectinload(ActionItem.message))
         .where(
             ActionItem.account_id == account_id,
             ActionItem.is_action_item.is_(True),
