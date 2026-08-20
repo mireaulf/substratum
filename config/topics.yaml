@@ -1,0 +1,88 @@
+# The topic vocabulary. THIS FILE IS YOURS TO EDIT.
+#
+# Each `description` is the rubric the classifier reasons against, so being
+# concrete here (naming actual properties, employers, vendors) buys far more
+# accuracy than adding more topics. Prune anything you don't care about --
+# fewer, sharper topics classify better than many overlapping ones.
+#
+# `key` is stored in the database and must be stable; changing one orphans
+# existing items. `label` and `description` can change freely.
+# After editing, run: substratum reclassify
+
+topics:
+  - key: proprietes
+    label: Propriétés
+    color: "#8b5cf6"
+    description: >
+      Rental and owned real estate: 10381 Chambord, 10370 Berri,
+      10296 Saint-Laurent, Peribonka, Kamloops. Tenants and leases, repairs and
+      contractors, Hydro-Québec, municipal and school taxes, condo fees,
+      building insurance, inspections.
+
+  - key: finances
+    label: Finances & Impôts
+    color: "#059669"
+    description: >
+      Income taxes and government correspondence (Revenu Québec, CRA), bank and
+      credit card statements, QuestTrade and investments, RRSP/TFSA deadlines,
+      recurring bills where an action is required -- not simple receipts.
+
+  - key: career
+    label: Career
+    color: "#0284c7"
+    description: >
+      Employment and professional life: recruiters, interviews, offers, equity
+      and payroll paperwork, references, conferences, professional networking.
+
+  - key: famille
+    label: Famille
+    color: "#db2777"
+    description: >
+      Family logistics and personal relationships: school and daycare, family
+      events and vacations, gifts and celebrations, coordinating with relatives.
+
+  - key: sante
+    label: Santé
+    color: "#dc2626"
+    description: >
+      Medical and dental appointments, prescriptions and pharmacy, lab results,
+      health and dental insurance claims, benefits enrolment.
+
+  - key: vehicules
+    label: Véhicules
+    color: "#ea580c"
+    description: >
+      Cars and bikes: service and maintenance reminders, registration and
+      SAAQ renewals, auto insurance, tires, warranty work, purchases.
+
+  - key: achats
+    label: Achats & Livraisons
+    color: "#ca8a04"
+    description: >
+      Purchases needing action: deliveries to track or receive, returns and
+      refunds within a window, warranty claims, disputed charges, preorders and
+      crowdfunding fulfilment. NOT plain order confirmations or shipping
+      notifications that need nothing from you.
+
+  - key: projets
+    label: Projets & Dev
+    color: "#4f46e5"
+    description: >
+      Side projects and technical work: ArroLabs, premiere sec, domains and
+      hosting, SaaS subscriptions and renewals, code and infrastructure,
+      security notices requiring action.
+
+  - key: admin
+    label: Admin & Assurances
+    color: "#64748b"
+    description: >
+      Household and personal administration not covered elsewhere: home and
+      life insurance, government ID and passports, utilities and telecom
+      accounts, subscriptions to cancel, legal and notarial paperwork.
+
+  - key: loisirs
+    label: Loisirs & Voyage
+    color: "#0d9488"
+    description: >
+      Discretionary life: trips and bookings, sports registration and training,
+      camping, events and tickets, courses and hobbies.

@@ -38,7 +38,10 @@ class Settings(BaseSettings):
         # Honour the conventional unprefixed name too.
         validation_alias=AliasChoices("SUBSTRATUM_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY"),
     )
-    model: str = "claude-haiku-4-5-20251001"
+    # Opus by default. Classification is high volume, so if cost matters more
+    # than accuracy here, set SUBSTRATUM_MODEL=claude-haiku-4-5 (5x cheaper in,
+    # 5x cheaper out) and compare results with `substratum classify-file`.
+    model: str = "claude-opus-5"
     topics_path: Path = REPO_ROOT / "config" / "topics.yaml"
 
     # --- google oauth ---------------------------------------------------

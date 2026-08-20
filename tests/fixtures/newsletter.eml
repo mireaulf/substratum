@@ -1,0 +1,17 @@
+From: Kickstarter <news@e.kickstarter.com>
+To: mireaulf@gmail.com
+Subject: Projects we love this week
+Date: Tue, 18 Aug 2026 11:00:00 -0400
+List-Unsubscribe: <https://e.kickstarter.com/u/abc>
+Precedence: bulk
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset="utf-8"
+
+Check out these projects.
+--b1
+Content-Type: text/html; charset="utf-8"
+
+<html><body><p>Check out these projects.</p></body></html>
+--b1--
