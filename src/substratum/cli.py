@@ -75,6 +75,127 @@ def list_topics() -> None:
         typer.echo(f"{topic.key:<12} {topic.label:<22} {' '.join(topic.description.split())[:60]}")
 
 
+@app.command("backfill")
+def backfill_command(
+    email: str = typer.Option(..., help="Which connected mailbox."),
+    since: str = typer.Option("30d", help="Relative window, e.g. 7d, 30d, 6m."),
+    query: str = typer.Option(None, help="Raw Gmail query; overrides --since."),
+    max_messages: int = typer.Option(100, help="Hard cap. Required by design."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Count only; costs nothing."),
+) -> None:
+    """Pull older mail in through the same pipeline live mail uses."""
+    from .auth.vault import TokenVault
+    from .db import session_scope
+    from .services import BackfillRefused, run_backfill
+
+    resolved = query or f"in:inbox newer_than:{since}"
+
+    async def go() -> None:
+        async with session_scope() as session:
+            account = await _require_account(session, email)
+            try:
+                outcome = await run_backfill(
+                    session, account, TokenVault(),
+                    query=resolved, max_messages=max_messages, dry_run=dry_run,
+                )
+            except BackfillRefused as exc:
+                typer.secho(str(exc), fg="red")
+                raise typer.Exit(code=1) from exc
+
+            if outcome.dry_run:
+                typer.echo(f"{outcome.matched} messages match {resolved!r}.")
+            else:
+                typer.echo(
+                    f"job {outcome.job.id}: queued {outcome.enqueued}, "
+                    f"{outcome.job.skipped_duplicate} already held."
+                )
+
+    asyncio.run(go())
+
+
+@app.command("reclassify")
+def reclassify(
+    email: str = typer.Option(..., help="Which connected mailbox."),
+    limit: int = typer.Option(200, help="Most recent N messages to re-run."),
+    yes: bool = typer.Option(False, "--yes", help="Skip the confirmation."),
+) -> None:
+    """Re-run stored messages after editing topics.yaml.
+
+    Uses the text already in the database, so it costs classification calls but
+    no Gmail traffic. Newsletters are skipped -- they never went to the model.
+    """
+    from sqlalchemy import select
+
+    from .classify.engine import Classifier
+    from .db import session_scope
+    from .models import ActionItem, ActionItemTopic, Message
+
+    async def go() -> None:
+        async with session_scope() as session:
+            account = await _require_account(session, email)
+            result = await session.execute(
+                select(Message)
+                .where(Message.account_id == account.id, Message.is_newsletter.is_(False))
+                .order_by(Message.received_at.desc())
+                .limit(limit)
+            )
+            messages = list(result.scalars().all())
+            if not messages:
+                typer.echo("Nothing to reclassify.")
+                return
+
+            if not yes:
+                typer.confirm(
+                    f"Reclassify {len(messages)} messages with {Classifier().model}?",
+                    abort=True,
+                )
+
+            classifier = Classifier()
+            changed = 0
+            with typer.progressbar(messages, label="reclassifying") as progress:
+                for message in progress:
+                    # The stored snippet is what we have without re-fetching;
+                    # good enough to re-derive topics after a vocabulary edit.
+                    classification = await classifier.classify(
+                        sender=message.sender_email,
+                        subject=message.subject,
+                        body=message.snippet or "",
+                        received_at=message.received_at,
+                    )
+                    existing = await session.execute(
+                        select(ActionItem).where(ActionItem.message_id == message.id)
+                    )
+                    item = existing.scalar_one_or_none()
+                    if item is None:
+                        continue
+                    before = set(item.topic_keys)
+                    item.topics.clear()
+                    await session.flush()
+                    for key in classification.topics:
+                        item.topics.append(
+                            ActionItemTopic(action_item_id=item.id, topic_key=key)
+                        )
+                    item.is_action_item = classification.is_action_item
+                    item.reasoning = classification.reasoning
+                    item.model = classifier.model
+                    if before != set(classification.topics):
+                        changed += 1
+
+            typer.echo(f"Re-ran {len(messages)}; topics changed on {changed}.")
+
+    asyncio.run(go())
+
+
+async def _require_account(session, email: str):
+    from . import repositories as repo
+
+    account = await repo.get_account_by_email(session, email)
+    if account is None:
+        typer.secho(f"No connected mailbox for {email}.", fg="red")
+        raise typer.Exit(code=1)
+    return account
+
+
 @app.command("doctor")
 def doctor() -> None:
     """Check the configuration, and say what is wrong rather than tracebacking."""
