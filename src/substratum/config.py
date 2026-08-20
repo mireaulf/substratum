@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     environment: str = "development"
     database_url: str = "postgresql+asyncpg://localhost/substratum"
     session_secret: str = "dev-only-insecure-change-me"
+    # Fernet key protecting stored refresh tokens. Deliberately has no default:
+    # a default would mean shipping a known key.
+    token_encryption_key: str | None = None
     timezone: str = "America/Montreal"
 
     # --- classification -------------------------------------------------
