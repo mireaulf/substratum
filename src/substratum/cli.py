@@ -75,6 +75,77 @@ def list_topics() -> None:
         typer.echo(f"{topic.key:<12} {topic.label:<22} {' '.join(topic.description.split())[:60]}")
 
 
+@app.command("doctor")
+def doctor() -> None:
+    """Check the configuration, and say what is wrong rather than tracebacking."""
+    from .classify.schema import load_topics
+    from .config import get_settings
+
+    settings = get_settings()
+    checks: list[tuple[str, bool, str]] = []
+
+    def check(name: str, ok: bool, detail: str = "", hint: str = "") -> None:
+        # `hint` explains a failure; showing it next to a PASS reads as if it
+        # were the configured value.
+        checks.append((name, ok, detail or ("" if ok else hint)))
+
+    check("database url", bool(settings.database_url), settings.database_url.split("@")[-1])
+    check(
+        "database driver is async",
+        "+asyncpg" in settings.database_url or "sqlite" in settings.database_url,
+        hint="Neon URLs need postgresql+asyncpg://, not postgresql://",
+    )
+    check("anthropic api key", bool(settings.anthropic_api_key))
+    check("model", bool(settings.model), settings.model)
+
+    try:
+        vocab = load_topics()
+        check("topics.yaml", True, f"{len(vocab.topics)} topics")
+    except Exception as exc:
+        check("topics.yaml", False, str(exc))
+
+    key_ok = bool(settings.token_encryption_key)
+    if key_ok:
+        try:
+            from .auth.vault import decrypt_token, encrypt_token
+
+            decrypt_token(encrypt_token("probe"))
+        except Exception as exc:
+            key_ok, detail = False, str(exc)
+        else:
+            detail = "round-trips"
+    else:
+        detail = "unset -- refresh tokens cannot be stored"
+    check("token encryption key", key_ok, detail)
+
+    check("session secret", settings.session_secret != "dev-only-insecure-change-me",
+          hint="still the insecure default")
+    check("sign-in oauth client", bool(settings.signin_client_id and settings.signin_client_secret))
+    check("gmail oauth client", bool(settings.gmail_client_id and settings.gmail_client_secret))
+    check("pubsub topic", bool(settings.pubsub_topic), settings.pubsub_topic or "unset")
+    check("cloud tasks queue", bool(settings.tasks_queue), settings.tasks_queue or "unset")
+    check("worker url", bool(settings.worker_base_url), settings.worker_base_url or "unset")
+    check(
+        "worker oidc callers",
+        bool(settings.pubsub_push_service_account and settings.tasks_service_account),
+        hint="unset -- the worker cannot check WHICH service account called it",
+    )
+    check("allowlist", bool(settings.bootstrap_admin_list),
+          ", ".join(settings.bootstrap_admin_list),
+          hint="empty -- nobody can sign in")
+
+    failures = 0
+    for name, ok, detail in checks:
+        mark = typer.style("PASS", fg="green") if ok else typer.style("FAIL", fg="red")
+        failures += 0 if ok else 1
+        typer.echo(f"{mark}  {name:<26}{detail}")
+
+    if failures:
+        typer.echo(f"\n{failures} check(s) failed.")
+        raise typer.Exit(code=1)
+    typer.echo("\nAll checks passed.")
+
+
 def _emit(payload: dict, as_json: bool) -> None:
     if as_json:
         typer.echo(json.dumps(payload, indent=2, ensure_ascii=False))

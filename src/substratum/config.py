@@ -13,7 +13,26 @@ from pathlib import Path
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+PACKAGE_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = PACKAGE_ROOT.parents[1]
+
+
+def default_topics_path() -> Path:
+    """Where to find topics.yaml.
+
+    Checked in order because the answer differs by environment: a container has
+    no source tree, so a path relative to the repo resolves to nothing and the
+    first classification would crash.
+    """
+    candidates = (
+        Path.cwd() / "config" / "topics.yaml",      # container WORKDIR, or repo root
+        REPO_ROOT / "config" / "topics.yaml",       # editable install from source
+        PACKAGE_ROOT / "default_topics.yaml",       # always present in the wheel
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return candidates[-1]
 
 
 class Settings(BaseSettings):
@@ -45,7 +64,7 @@ class Settings(BaseSettings):
     # than accuracy here, set SUBSTRATUM_MODEL=claude-haiku-4-5 (5x cheaper in,
     # 5x cheaper out) and compare results with `substratum classify-file`.
     model: str = "claude-opus-5"
-    topics_path: Path = REPO_ROOT / "config" / "topics.yaml"
+    topics_path: Path = Field(default_factory=default_topics_path)
 
     # --- google oauth ---------------------------------------------------
     # Two distinct clients: one proves who you are, one grants mailbox access.

@@ -47,6 +47,12 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/substratum"]
 
+# The topic vocabulary lives at the repo root so it is obvious and editable,
+# but it must also exist inside the installed package: in a container the
+# source tree is gone, so a path relative to it resolves to nothing.
+[tool.hatch.build.targets.wheel.force-include]
+"config/topics.yaml" = "substratum/default_topics.yaml"
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

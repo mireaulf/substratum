@@ -130,3 +130,27 @@ def test_shipped_topics_file_is_valid():
     assert len(vocab.topics) >= 5
     assert len(set(vocab.keys)) == len(vocab.keys)
     assert all(t.description.strip() for t in vocab.topics)
+
+
+def test_topics_path_falls_back_to_the_packaged_copy(tmp_path, monkeypatch):
+    """In a container the source tree is gone, so a repo-relative path resolves
+    to nothing and the first classification would crash."""
+    from substratum.config import PACKAGE_ROOT, default_topics_path
+
+    monkeypatch.chdir(tmp_path)          # no ./config here
+    monkeypatch.setattr("substratum.config.REPO_ROOT", tmp_path / "nonexistent")
+
+    resolved = default_topics_path()
+    assert resolved == PACKAGE_ROOT / "default_topics.yaml"
+
+
+def test_cwd_config_wins_over_the_packaged_default(tmp_path, monkeypatch):
+    """An operator's edited topics.yaml must beat the shipped copy."""
+    from substratum.config import default_topics_path
+
+    (tmp_path / "config").mkdir()
+    local = tmp_path / "config" / "topics.yaml"
+    local.write_text("topics: []")
+    monkeypatch.chdir(tmp_path)
+
+    assert default_topics_path() == local
