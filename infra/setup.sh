@@ -23,7 +23,8 @@ say "Enabling APIs"
 gcloud services enable \
   gmail.googleapis.com pubsub.googleapis.com cloudtasks.googleapis.com \
   cloudscheduler.googleapis.com secretmanager.googleapis.com \
-  run.googleapis.com artifactregistry.googleapis.com
+  run.googleapis.com artifactregistry.googleapis.com \
+  cloudbuild.googleapis.com iam.googleapis.com
 
 say "Service accounts"
 # runner: the identity the two Cloud Run services run AS.
@@ -65,7 +66,29 @@ fi
 python3 -c "import secrets; print(secrets.token_urlsafe(48))" \
   | gcloud secrets create substratum-session-secret --data-file=- 2>/dev/null || true
 
-for secret in substratum-token-key substratum-session-secret; do
+say "Application secrets"
+# The Anthropic key and the Neon URL (which embeds a password) belong in
+# Secret Manager, not in Cloud Run environment variables where anyone with
+# Console read access can see them.
+put_secret() {
+  local name="$1" prompt="$2" value="${3:-}"
+  if gcloud secrets describe "$name" >/dev/null 2>&1; then
+    echo "$name: exists (use 'gcloud secrets versions add $name --data-file=-' to change)"
+    return
+  fi
+  if [ -z "$value" ]; then
+    read -rsp "$prompt: " value; echo
+  fi
+  printf '%s' "$value" | gcloud secrets create "$name" --data-file=- >/dev/null
+  echo "$name: created"
+}
+
+put_secret substratum-anthropic-key "Anthropic API key" "${ANTHROPIC_API_KEY:-}"
+put_secret substratum-database-url \
+  "Neon POOLED url (postgresql+asyncpg://...)" "${SUBSTRATUM_DATABASE_URL:-}"
+
+for secret in substratum-token-key substratum-session-secret \
+              substratum-anthropic-key substratum-database-url; do
   gcloud secrets add-iam-policy-binding "$secret" \
     --member="serviceAccount:${RUNNER}" \
     --role="roles/secretmanager.secretAccessor" >/dev/null

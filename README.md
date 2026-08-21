@@ -76,15 +76,37 @@ here than after 1,600 messages have been classified against it.
 
 ## Deploying
 
+Three phases, in this order. The ordering is not arbitrary: an OAuth client
+needs the web service's redirect URI, and that URL does not exist until after
+the first deploy — so OAuth comes last, not first.
+
 ```bash
 export SUBSTRATUM_GCP_PROJECT=your-project
-./infra/setup.sh      # APIs, service accounts, topic, queue, secrets
-./infra/deploy.sh     # build once, deploy web + worker, wire push + scheduler
+export SUBSTRATUM_BOOTSTRAP_ADMINS=you@example.com
+
+./infra/setup.sh                              # APIs, service accounts, topic, queue, secrets
+                                              # (prompts for the Anthropic key and Neon URL)
+./infra/deploy.sh                             # build, deploy both services, wire push + scheduler
+                                              # prints the exact redirect URIs to paste
+
 SUBSTRATUM_DATABASE_URL=... alembic upgrade head
+
+# then create the two OAuth clients using the printed URIs, and:
+SUBSTRATUM_SIGNIN_CLIENT_ID=... SUBSTRATUM_SIGNIN_CLIENT_SECRET=... \
+SUBSTRATUM_GMAIL_CLIENT_ID=... SUBSTRATUM_GMAIL_CLIENT_SECRET=... \
+  ./infra/set-oauth.sh
 ```
 
-`setup.sh` prints the three things it cannot script. One of them matters more
-than the rest:
+`deploy.sh` runs a preflight first and refuses to start if a secret or service
+account is missing, so a misconfiguration fails before anything is built rather
+than halfway through creating resources. Re-running it is safe: the OAuth
+configuration is carried forward rather than replaced.
+
+Secrets — the Anthropic key, the Neon URL (which embeds a password), the token
+encryption key and both client secrets — live in Secret Manager, never in Cloud
+Run environment variables.
+
+`setup.sh` prints the things it cannot script. One matters more than the rest:
 
 > **Publish the OAuth app to "In production".** An app left in *Testing*
 > expires refresh tokens after **7 days**, meaning you would reconnect Gmail
@@ -94,10 +116,10 @@ than the rest:
 > moment you onboard an unrelated user; serving other people would require
 > Google app verification plus an annual third-party CASA assessment.
 
-Two other manual steps: create **two** OAuth clients (sign-in and Gmail —
-separate, so a lapsed mailbox consent still lets you sign in and reach the
-reconnect button), and create a Neon project, converting its **pooled**
-connection string from `postgresql://` to `postgresql+asyncpg://`.
+The other manual steps: create a Neon project, converting its **pooled**
+connection string from `postgresql://` to `postgresql+asyncpg://`; and create
+**two** OAuth clients rather than one — sign-in and Gmail kept separate, so a
+lapsed mailbox consent still lets you sign in and reach the reconnect button.
 
 `setup.sh` also grants `gmail-api-push@system.gserviceaccount.com` the Pub/Sub
 Publisher role on the topic. Omitting that is the classic failure: `watch`
