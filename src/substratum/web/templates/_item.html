@@ -1,0 +1,31 @@
+<article class="item urgency-{{ item.urgency }}" id="item-{{ item.id }}">
+  <div class="item-title">{{ item.title }}</div>
+  {% if item.topic_keys | length > 1 %}
+    <div class="item-topics">
+      {% for key in item.topic_keys[1:] %}
+        <span class="mini-chip" style="--chip: {{ vocab.color(key) }}">{{ vocab.label(key) }}</span>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <div class="item-meta">
+    {% if item.due_date %}
+      <span class="due {{ 'inferred' if item.due_confidence == 'inferred' }}"
+            {% if item.due_confidence == 'inferred' %}title="Date inferred by the classifier, not stated in the email"{% endif %}>
+        {{ item.due_date.strftime('%d %b') }}{% if item.due_confidence == 'inferred' %}?{% endif %}
+      </span>
+    {% endif %}
+    {% if item.message %}
+      <a class="source" target="_blank" rel="noopener"
+         href="https://mail.google.com/mail/u/0/#inbox/{{ item.message.gmail_thread_id }}"
+         title="{{ item.message.sender_email }}">open</a>
+    {% endif %}
+  </div>
+  <div class="item-actions">
+    <button hx-post="/items/{{ item.id }}/done" hx-target="#item-{{ item.id }}" hx-swap="outerHTML">done</button>
+    <button hx-post="/items/{{ item.id }}/snooze" hx-vals='{"days": 1}'
+            hx-target="#item-{{ item.id }}" hx-swap="outerHTML">+1d</button>
+    <button hx-post="/items/{{ item.id }}/snooze" hx-vals='{"days": 7}'
+            hx-target="#item-{{ item.id }}" hx-swap="outerHTML">+1w</button>
+    <button hx-post="/items/{{ item.id }}/dismiss" hx-target="#item-{{ item.id }}" hx-swap="outerHTML">×</button>
+  </div>
+</article>
